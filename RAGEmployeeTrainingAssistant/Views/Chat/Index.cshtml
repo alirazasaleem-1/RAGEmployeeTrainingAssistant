@@ -1,0 +1,70 @@
+﻿
+@{
+    ViewData["Title"] = "SOP AI Assistant";
+}
+
+<div class="container mt-5">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h3>Employee Training AI Assistant</h3>
+            <p class="mb-0">Ask questions from uploaded SOP documents</p>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-controller="Chat"
+                  asp-action="Ask"
+                  method="post">
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Enter your question
+                    </label>
+
+                    <textarea name="question"
+                              class="form-control"
+                              rows="3"
+                              placeholder="e.g. What is the leave policy?"
+                              required>@ViewBag.Question</textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Ask AI
+                </button>
+            </form>
+
+            @if (ViewBag.Answer != null)
+            {
+                <hr />
+
+                <h5>AI Answer</h5>
+
+                <div class="alert alert-success">
+                    @ViewBag.Answer
+                </div>
+            }
+
+            @if (ViewBag.Sources != null)
+            {
+                <h5>Retrieved Sources</h5>
+
+                @foreach (var source in ViewBag.Sources)
+                {
+                    <div class="card mb-2">
+                        <div class="card-body">
+                            <strong>@source.DocumentTitle</strong>
+                            <span class="badge bg-secondary">
+                                @source.Category
+                            </span>
+
+                            <p class="mt-2 mb-0">
+                                @source.Content
+                            </p>
+                        </div>
+                    </div>
+                }
+            }
+
+        </div>
+    </div>
+</div>

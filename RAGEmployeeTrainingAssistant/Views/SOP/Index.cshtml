@@ -1,0 +1,55 @@
+﻿@model List<RAGEmployeeTrainingAssistant.Models.SOPDocument>
+
+<h2>Upload SOP Document</h2>
+
+<form asp-controller="SOP" asp-action="Upload"
+      method="post" enctype="multipart/form-data">
+
+    <div class="mb-3">
+        <label>Document Title</label>
+        <input type="text" name="title" class="form-control" required />
+    </div>
+
+    <div class="mb-3">
+        <label>Category</label>
+        <input type="text" name="category" class="form-control" required />
+    </div>
+
+    <div class="mb-3">
+        <label>Select PDF</label>
+        <input type="file" name="file" class="form-control"
+               accept=".pdf" required />
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Upload Document
+    </button>
+</form>
+
+<hr />
+
+
+
+<h2>SOP Documents</h2>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Category</th>
+            <th>File Name</th>
+            <th>Uploaded By</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var doc in Model)
+        {
+            <tr>
+                <td>@doc.Title</td>
+                <td>@doc.Category</td>
+                <td>@doc.FileName</td>
+                <td>@doc.UploadedBy</td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,56 @@
+[
+  {
+    "Id": 1,
+    "Title": "Employee Leave Policy",
+    "Category": "HR",
+    "FileName": "leave-policy.pdf",
+    "UploadedAt": "2026-12-20T11:45:09.0305802+05:00",
+    "UploadedBy": "Admin",
+    "FilePath": ""
+  },
+  {
+    "Id": 2,
+    "Title": "Customer Refund Procedure",
+    "Category": "Finance",
+    "FileName": "refund-procedure.pdf",
+    "UploadedAt": "2026-12-20T11:45:09.0309237+05:00",
+    "UploadedBy": "Admin",
+    "FilePath": ""
+  },
+  {
+    "Id": 3,
+    "Title": "File Slip",
+    "Category": "Finance",
+    "FileName": "0a743b0b-4099-434c-af57-df1f91db84d0.pdf",
+    "UploadedAt": "2026-12-20T11:45:26.485778+05:00",
+    "UploadedBy": "Admin",
+    "FilePath": ""
+  },
+  {
+    "Id": 4,
+    "Title": "Example ",
+    "Category": "HR",
+    "FileName": "95197ecc-e9fb-4434-a7cf-bbc4c0d5e556.pdf",
+    "UploadedAt": "2026-12-20T12:20:02.9580517+05:00",
+    "UploadedBy": "Admin",
+    "FilePath": ""
+  },
+  {
+    "Id": 5,
+    "Title": "Example 2 ",
+    "Category": "Application",
+    "FileName": "5900ec04-9b11-4959-b5c3-684c271a533c.pdf",
+    "UploadedAt": "2026-12-20T12:27:58.4763759+05:00",
+    "UploadedBy": "Admin",
+    "FilePath": ""
+  },
+  {
+    "Id": 6,
+    "Title": "Example 3",
+    "Category": "Finance",
+    "FileName": "12ea780b-7cab-44ad-add5-dfc42a585285.pdf",
+    "UploadedAt": "2026-12-20T13:41:52.7023427+05:00",
+    "UploadedBy": "Admin",
+    "FilePath": ""
+  }
+]
