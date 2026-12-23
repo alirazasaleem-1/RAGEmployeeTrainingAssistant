@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.AspNetCore.Mvc;
 using RAGEmployeeTrainingAssistant.Models;
 using RAGEmployeeTrainingAssistant.Services;
@@ -31,6 +31,21 @@ namespace RAGEmployeeTrainingAssistant.Controllers
                 return View("Index");
             }
 
+            if (CloudDemoService.Enabled)
+            {
+                ViewBag.Question = question;
+                try
+                {
+                    var result = await new CloudDemoService().AskAsync(question);
+                    ViewBag.Answer = result.Answer;
+                    ViewBag.Sources = result.Sources;
+                }
+                catch (Exception)
+                {
+                    ViewBag.Answer = "The hosted AI is unavailable. Please try again later.";
+                }
+                return View("Index");
+            }
             if (!System.IO.File.Exists(_chunksPath))
             {
                 ViewBag.Answer = "No SOP data found. Please upload an SOP first.";

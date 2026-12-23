@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.AspNetCore.Mvc;
 using RAGEmployeeTrainingAssistant.Models;
 using RAGEmployeeTrainingAssistant.Services;
@@ -41,7 +41,7 @@ namespace RAGEmployeeTrainingAssistant.Controllers
 
         public IActionResult Index()
         {
-            var documents = LoadDocuments();
+            var documents = CloudDemoService.Enabled ? CloudDemoService.Documents() : LoadDocuments();
 
             return View(documents);
         }
@@ -50,6 +50,9 @@ namespace RAGEmployeeTrainingAssistant.Controllers
         public async Task<IActionResult> Upload(
             string title, string category, IFormFile file)
         {
+            if (CloudDemoService.Enabled)
+                return BadRequest("Uploads are unavailable in the hosted demo.");
+
             if (file == null || file.Length == 0 ||
                 Path.GetExtension(file.FileName).ToLower() != ".pdf")
             {
@@ -97,7 +100,7 @@ namespace RAGEmployeeTrainingAssistant.Controllers
                 if (string.IsNullOrWhiteSpace(extractedText))
                     throw new Exception("No readable text found in this PDF.");
 
-                var documents = LoadDocuments();
+                var documents = CloudDemoService.Enabled ? CloudDemoService.Documents() : LoadDocuments();
 
                 int documentId = documents.Count == 0
                     ? 1

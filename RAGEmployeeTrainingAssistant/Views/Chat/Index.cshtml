@@ -1,9 +1,13 @@
-﻿
+
 @{
     ViewData["Title"] = "SOP AI Assistant";
 }
 
 <div class="container mt-5">
+    @if (RAGEmployeeTrainingAssistant.Services.CloudDemoService.Enabled)
+    {
+        <p class="alert alert-info">Hosted demo. @(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_API_KEY")) ? "Preview mode shows matching excerpts." : "Questions are sent to Google Gemini.") Please use fictional information only.</p>
+    }
     <div class="card shadow">
         <div class="card-header bg-primary text-white">
             <h3>Employee Training AI Assistant</h3>

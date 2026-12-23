@@ -1,5 +1,11 @@
-﻿@model List<RAGEmployeeTrainingAssistant.Models.SOPDocument>
+@model List<RAGEmployeeTrainingAssistant.Models.SOPDocument>
 
+@if (RAGEmployeeTrainingAssistant.Services.CloudDemoService.Enabled)
+{
+    <p class="alert alert-info">This hosted demonstration uses fictional, read-only SOPs.</p>
+}
+else
+{
 <h2>Upload SOP Document</h2>
 
 <form asp-controller="SOP" asp-action="Upload"
@@ -29,6 +35,9 @@
 <hr />
 
 
+
+
+}
 
 <h2>SOP Documents</h2>
 

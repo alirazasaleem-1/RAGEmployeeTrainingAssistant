@@ -29,3 +29,77 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+.home-hero {
+  margin-top: 1.5rem;
+  padding: clamp(2rem, 5vw, 4rem);
+  border: 1px solid #d9e5f4;
+  border-radius: 1.25rem;
+  background: linear-gradient(120deg, #f0f6ff, #f8fbff);
+  color: #172b4d;
+}
+
+.home-eyebrow, .home-step {
+  color: #2455a0;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.home-hero h1 {
+  max-width: 760px;
+  margin: .7rem 0 1rem;
+  font-size: clamp(2rem, 4.5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+.home-intro {
+  max-width: 680px;
+  color: #41536e;
+  font-size: 1.15rem;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1.5rem;
+}
+
+.home-section {
+  margin-top: 2.5rem;
+}
+
+.home-section h2 {
+  margin-bottom: 1rem;
+  color: #172b4d;
+  font-size: 1.65rem;
+  font-weight: 700;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 1rem;
+}
+
+.home-card, .home-example {
+  padding: 1.4rem;
+  border: 1px solid #dce4ee;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.home-card h3 {
+  margin: .5rem 0;
+  color: #172b4d;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.home-card p {
+  margin-bottom: 0;
+  color: #41536e;
+}
