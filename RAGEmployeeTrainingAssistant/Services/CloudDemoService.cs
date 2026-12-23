@@ -13,12 +13,12 @@ public class CloudDemoService
     public static List<SOPDocument> Documents() => Passages().Select((p, i) => new SOPDocument
     {
         Id = i + 1, Title = p.Title, Category = p.Category,
-        FileName = "Fictional demo", UploadedBy = "Demo"
+        FileName = "Fictional demo", UploadedBy = "Demo", EffectiveDate = new DateTime(2026, 1, 1), Version = 2
     }).ToList();
 
     private static (string Title, string Category, string Content)[] Passages() =>
     [
-        ("Leave requests", "HR", "Employees request annual leave in the HR portal at least five working days in advance. The line manager reviews the request."),
+        ("Leave policy", "HR", "Employees request annual leave in the HR portal at least five working days in advance. Employees with fewer than five years of service receive 20 days of annual leave. Employees with five or more years of service receive 25 days."),
         ("New employee onboarding", "Training", "On the first day, new employees meet their supervisor, complete the orientation checklist, and review the employee handbook."),
         ("Expense reimbursement", "Finance", "Submit an expense claim in the finance portal with itemized receipts. The finance team reviews claims within ten working days.")
     ];
@@ -47,7 +47,7 @@ public class CloudDemoService
             {
                 Id = m.Index + 1, DocumentId = m.Index + 1,
                 DocumentTitle = m.Passage.Title, Category = m.Passage.Category,
-                Content = m.Passage.Content
+                Content = m.Passage.Content, Section = m.Passage.Title, EffectiveDate = new DateTime(2026, 1, 1)
             }).ToList();
             return (excerpts.FirstOrDefault()?.Content ?? "No matching demo passage was found.", excerpts);
         }
@@ -64,6 +64,7 @@ public class CloudDemoService
                     {
                         Id = chunks.Count + 1, DocumentId = chunks.Count + 1,
                         DocumentTitle = title, Category = category, Content = content,
+                        Section = title, EffectiveDate = new DateTime(2026, 1, 1),
                         Embedding = await EmbedAsync(content, "RETRIEVAL_DOCUMENT", key)
                     });
                 }
@@ -71,6 +72,7 @@ public class CloudDemoService
             }
             var vector = await EmbedAsync(question, "RETRIEVAL_QUERY", key);
             var sources = new VectorSearchService().Search(question, vector, cachedChunks, 3);
+            if (sources.Count == 0) return ("No matching information was found in the demo SOPs.", sources);
             var context = string.Join("\n\n", sources.Select(s => $"{s.DocumentTitle}: {s.Content}"));
             var result = await PostAsync("gemini-3.5-flash-lite:generateContent", new
             {

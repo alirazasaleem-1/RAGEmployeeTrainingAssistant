@@ -1,64 +1,68 @@
 @model List<RAGEmployeeTrainingAssistant.Models.SOPDocument>
-
-@if (RAGEmployeeTrainingAssistant.Services.CloudDemoService.Enabled)
+@{
+    bool demo = RAGEmployeeTrainingAssistant.Services.CloudDemoService.Enabled;
+}
+<h2>SOP Documents</h2>
+@if (TempData["Message"] != null)
+{
+    <p class="alert alert-info">@TempData["Message"]</p>
+}
+@if (demo)
 {
     <p class="alert alert-info">This hosted demonstration uses fictional, read-only SOPs.</p>
 }
 else
 {
-<h2>Upload SOP Document</h2>
-
-<form asp-controller="SOP" asp-action="Upload"
-      method="post" enctype="multipart/form-data">
-
-    <div class="mb-3">
-        <label>Document Title</label>
-        <input type="text" name="title" class="form-control" required />
-    </div>
-
-    <div class="mb-3">
-        <label>Category</label>
-        <input type="text" name="category" class="form-control" required />
-    </div>
-
-    <div class="mb-3">
-        <label>Select PDF</label>
-        <input type="file" name="file" class="form-control"
-               accept=".pdf" required />
-    </div>
-
-    <button type="submit" class="btn btn-primary">
-        Upload Document
-    </button>
-</form>
-
-<hr />
-
-
-
-
+    <h3>Upload or replace a document</h3>
+    <p>Use the same title to replace the current version.</p>
+    <form asp-controller="SOP" asp-action="Upload" method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label class="form-label">Document title</label>
+            <input type="text" name="title" class="form-control" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Category</label>
+            <input type="text" name="category" class="form-control" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Effective date</label>
+            <input type="date" name="effectiveDate" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">PDF with selectable text</label>
+            <input type="file" name="file" class="form-control" accept=".pdf" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Save document</button>
+    </form>
+    <hr />
 }
-
-<h2>SOP Documents</h2>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Title</th>
-            <th>Category</th>
-            <th>File Name</th>
-            <th>Uploaded By</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var doc in Model)
-        {
-            <tr>
-                <td>@doc.Title</td>
-                <td>@doc.Category</td>
-                <td>@doc.FileName</td>
-                <td>@doc.UploadedBy</td>
-            </tr>
-        }
-    </tbody>
-</table>
+@if (Model.Count == 0)
+{
+    <p>No current documents yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead><tr><th>Title</th><th>Category</th><th>Version</th><th>Effective date</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var doc in Model)
+                {
+                    <tr>
+                        <td>@doc.Title</td><td>@doc.Category</td><td>@doc.Version</td>
+                        <td>@(doc.EffectiveDate == default ? "Demo" : doc.EffectiveDate.ToString("yyyy-MM-dd"))</td>
+                        <td>
+                            @if (!demo)
+                            {
+                                <form asp-controller="SOP" asp-action="Delete" method="post">
+                                    <input type="hidden" name="id" value="@doc.Id" />
+                                    <button type="submit" class="btn btn-outline-secondary">Remove</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

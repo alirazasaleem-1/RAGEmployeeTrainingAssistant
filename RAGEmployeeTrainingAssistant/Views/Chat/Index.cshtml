@@ -1,74 +1,47 @@
-
 @{
     ViewData["Title"] = "SOP AI Assistant";
+    bool demo = RAGEmployeeTrainingAssistant.Services.CloudDemoService.Enabled;
 }
-
 <div class="container mt-5">
-    @if (RAGEmployeeTrainingAssistant.Services.CloudDemoService.Enabled)
+    @if (demo)
     {
-        <p class="alert alert-info">Hosted demo. @(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_API_KEY")) ? "Preview mode shows matching excerpts." : "Questions are sent to Google Gemini.") Please use fictional information only.</p>
+        <p class="alert alert-info">Fictional, read-only demo. @(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_API_KEY")) ? "Preview mode shows matching excerpts." : "Questions are sent to Google Gemini.") Please use fictional information only.</p>
     }
     <div class="card shadow">
         <div class="card-header bg-primary text-white">
-            <h3>Employee Training AI Assistant</h3>
-            <p class="mb-0">Ask questions from uploaded SOP documents</p>
+            <h3>Employee Training Assistant</h3>
+            <p class="mb-0">Ask questions about the current SOP library.</p>
         </div>
-
         <div class="card-body">
-
-            <form asp-controller="Chat"
-                  asp-action="Ask"
-                  method="post">
-
+            <form asp-controller="Chat" asp-action="Ask" method="post">
                 <div class="mb-3">
-                    <label class="form-label">
-                        Enter your question
-                    </label>
-
-                    <textarea name="question"
-                              class="form-control"
-                              rows="3"
-                              placeholder="e.g. What is the leave policy?"
-                              required>@ViewBag.Question</textarea>
+                    <label for="question" class="form-label">Your question</label>
+                    <textarea id="question" name="question" class="form-control" rows="3"
+                              placeholder="How many annual leave days are available?" required>@ViewBag.Question</textarea>
                 </div>
-
-                <button type="submit" class="btn btn-primary">
-                    Ask AI
-                </button>
+                <button type="submit" class="btn btn-primary">Ask assistant</button>
             </form>
-
-            @if (ViewBag.Answer != null)
-            {
-                <hr />
-
-                <h5>AI Answer</h5>
-
-                <div class="alert alert-success">
-                    @ViewBag.Answer
-                </div>
-            }
-
             @if (ViewBag.Sources != null)
             {
-                <h5>Retrieved Sources</h5>
-
+                <hr />
+                <h5>Source excerpts</h5>
                 @foreach (var source in ViewBag.Sources)
                 {
                     <div class="card mb-2">
                         <div class="card-body">
                             <strong>@source.DocumentTitle</strong>
-                            <span class="badge bg-secondary">
-                                @source.Category
-                            </span>
-
-                            <p class="mt-2 mb-0">
-                                @source.Content
-                            </p>
+                            <div class="text-muted">@source.Section · @source.EffectiveDate.ToString("yyyy-MM-dd")</div>
+                            <blockquote class="mt-2 mb-0">@source.Content</blockquote>
                         </div>
                     </div>
                 }
             }
-
+            @if (ViewBag.Answer != null)
+            {
+                <hr />
+                <h5>Response</h5>
+                <div class="alert alert-secondary">@ViewBag.Answer</div>
+            }
         </div>
     </div>
 </div>

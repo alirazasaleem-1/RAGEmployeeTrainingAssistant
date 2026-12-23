@@ -1,4 +1,4 @@
-﻿
+
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -7,6 +7,8 @@ namespace RAGEmployeeTrainingAssistant.Services
 {
     public class EmbeddingService
     {
+        public static string ModelName =>
+            Environment.GetEnvironmentVariable("OLLAMA_EMBEDDING_MODEL") ?? "all-minilm";
         private readonly HttpClient _httpClient;
 
         public EmbeddingService()
@@ -25,7 +27,7 @@ namespace RAGEmployeeTrainingAssistant.Services
 
             var request = new
             {
-                model = "all-minilm",
+                model = ModelName,
                 prompt = text
             };
 

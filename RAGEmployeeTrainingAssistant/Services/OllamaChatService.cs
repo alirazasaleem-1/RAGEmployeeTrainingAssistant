@@ -1,4 +1,4 @@
-﻿
+
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -24,8 +24,9 @@ namespace RAGEmployeeTrainingAssistant.Services
         {
             var request = new
             {
-                model = "qwen2.5:1.5b",
+                model = Environment.GetEnvironmentVariable("OLLAMA_CHAT_MODEL") ?? "qwen2.5:1.5b",
                 stream = false,
+                options = new { temperature = 0, seed = 42 },
                 messages = new[]
                 {
                     new

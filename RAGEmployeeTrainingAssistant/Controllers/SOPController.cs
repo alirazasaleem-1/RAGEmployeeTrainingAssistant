@@ -1,202 +1,93 @@
-
 using Microsoft.AspNetCore.Mvc;
 using RAGEmployeeTrainingAssistant.Models;
 using RAGEmployeeTrainingAssistant.Services;
 using System.Diagnostics;
-using System.Text.Json;
 
-namespace RAGEmployeeTrainingAssistant.Controllers
+namespace RAGEmployeeTrainingAssistant.Controllers;
+
+public class SOPController : Controller
 {
-    public class SOPController : Controller
+    private readonly SOPCatalog catalog = new();
+
+    public async Task<IActionResult> Index()
     {
-        private readonly string uploadFolder;
-        private readonly string dataFile;
-        private readonly string textFolder;
-        private readonly string chunksFile;
+        var documents = CloudDemoService.Enabled
+            ? CloudDemoService.Documents() : await catalog.DocumentsAsync();
+        return View(documents);
+    }
 
-        private readonly TextChunker _chunker;
-        private readonly EmbeddingService _embeddingService;
-
-        public SOPController()
+    [HttpPost]
+    public async Task<IActionResult> Upload(string title, string category, IFormFile file, DateTime? effectiveDate)
+    {
+        if (CloudDemoService.Enabled) return BadRequest("Uploads are unavailable in the hosted demo.");
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(category) ||
+            file == null || file.Length == 0 || !string.Equals(Path.GetExtension(file.FileName), ".pdf", StringComparison.OrdinalIgnoreCase))
         {
-            uploadFolder = Path.Combine(
-                Directory.GetCurrentDirectory(), "wwwroot", "uploads");
-
-            dataFile = Path.Combine(
-                Directory.GetCurrentDirectory(), "App_Data", "sop-documents.json");
-
-            textFolder = Path.Combine(
-                Directory.GetCurrentDirectory(), "App_Data", "ExtractedText");
-
-            chunksFile = Path.Combine(
-                Directory.GetCurrentDirectory(), "App_Data", "sop-chunks.json");
-
-            Directory.CreateDirectory(uploadFolder);
-            Directory.CreateDirectory(Path.GetDirectoryName(dataFile)!);
-            Directory.CreateDirectory(textFolder);
-
-            _chunker = new TextChunker();
-            _embeddingService = new EmbeddingService();
+            TempData["Message"] = "Enter a title and category and choose a PDF.";
+            return RedirectToAction(nameof(Index));
         }
 
-        public IActionResult Index()
+        string temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        string pdf = temp + ".pdf";
+        string txt = temp + ".txt";
+        string name = Guid.NewGuid() + ".pdf";
+        string saved = Path.Combine(catalog.FilesFolder, name);
+        try
         {
-            var documents = CloudDemoService.Enabled ? CloudDemoService.Documents() : LoadDocuments();
-
-            return View(documents);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Upload(
-            string title, string category, IFormFile file)
-        {
-            if (CloudDemoService.Enabled)
-                return BadRequest("Uploads are unavailable in the hosted demo.");
-
-            if (file == null || file.Length == 0 ||
-                Path.GetExtension(file.FileName).ToLower() != ".pdf")
+            using (var stream = System.IO.File.Create(pdf)) await file.CopyToAsync(stream);
+            var start = new ProcessStartInfo
             {
-                return BadRequest("Please upload a valid PDF.");
+                FileName = Environment.GetEnvironmentVariable("PDFTOTEXT_PATH") ?? "pdftotext",
+                RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
+            };
+            start.ArgumentList.Add("-layout");
+            start.ArgumentList.Add(pdf);
+            start.ArgumentList.Add(txt);
+            using (var process = Process.Start(start) ?? throw new InvalidOperationException())
+            {
+                await process.StandardError.ReadToEndAsync();
+                await process.WaitForExitAsync();
+                if (process.ExitCode != 0) throw new InvalidOperationException();
             }
-
-            string fileName = Guid.NewGuid() + ".pdf";
-            string pdfPath = Path.Combine(uploadFolder, fileName);
-            string txtPath = Path.Combine(
-                textFolder, Path.GetFileNameWithoutExtension(fileName) + ".txt");
-
-            try
+            var text = await System.IO.File.ReadAllTextAsync(txt);
+            var passages = new TextChunker().SplitSections(text);
+            if (passages.Count == 0) throw new InvalidOperationException();
+            var embedding = new EmbeddingService();
+            var chunks = new List<SOPChunk>();
+            foreach (var passage in passages)
             {
-                using (var stream = new FileStream(pdfPath, FileMode.Create))
+                chunks.Add(new SOPChunk
                 {
-                    await file.CopyToAsync(stream);
-                }
-
-                var startInfo = new ProcessStartInfo
-                {
-                    FileName = "pdftotext",
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-
-                startInfo.ArgumentList.Add("-layout");
-                startInfo.ArgumentList.Add(pdfPath);
-                startInfo.ArgumentList.Add(txtPath);
-
-                using (var process = Process.Start(startInfo))
-                {
-                    if (process == null)
-                        throw new Exception("Could not start PDF text extraction.");
-
-                    string error = await process.StandardError.ReadToEndAsync();
-                    await process.WaitForExitAsync();
-
-                    if (process.ExitCode != 0)
-                        throw new Exception("PDF extraction failed: " + error);
-                }
-
-                string extractedText = await System.IO.File.ReadAllTextAsync(txtPath);
-
-                if (string.IsNullOrWhiteSpace(extractedText))
-                    throw new Exception("No readable text found in this PDF.");
-
-                var documents = CloudDemoService.Enabled ? CloudDemoService.Documents() : LoadDocuments();
-
-                int documentId = documents.Count == 0
-                    ? 1
-                    : documents.Max(d => d.Id) + 1;
-
-                var textParts = _chunker.SplitText(extractedText);
-
-                var allChunks = LoadChunks();
-
-                int nextChunkId = allChunks.Count == 0
-                    ? 1
-                    : allChunks.Max(c => c.Id) + 1;
-
-                for (int i = 0; i < textParts.Count; i++)
-                {
-                    var embedding =
-                        await _embeddingService.GenerateEmbeddingAsync(textParts[i]);
-
-                    allChunks.Add(new SOPChunk
-                    {
-                        Id = nextChunkId++,
-                        DocumentId = documentId,
-                        DocumentTitle = title,
-                        Category = category,
-                        ChunkIndex = i,
-                        Content = textParts[i],
-                        Embedding = embedding
-                    });
-                }
-
-                documents.Add(new SOPDocument
-                {
-                    Id = documentId,
-                    Title = title,
-                    Category = category,
-                    FileName = fileName,
-                    UploadedAt = DateTime.Now,
-                    UploadedBy = "Admin"
+                    Id = chunks.Count + 1, Section = passage.Section, Content = passage.Content,
+                    EmbeddingModel = EmbeddingService.ModelName,
+                    Embedding = await embedding.GenerateEmbeddingAsync(passage.Content)
                 });
-
-                SaveChunks(allChunks);
-                SaveDocuments(documents);
-
-                TempData["Success"] =
-                    "PDF uploaded, extracted, chunked and embedded successfully!";
-
-                return RedirectToAction("Index");
             }
-            catch (Exception ex)
-            {
-                if (System.IO.File.Exists(pdfPath))
-                    System.IO.File.Delete(pdfPath);
-
-                if (System.IO.File.Exists(txtPath))
-                    System.IO.File.Delete(txtPath);
-
-                return BadRequest("Upload failed: " + ex.Message);
-            }
+            Directory.CreateDirectory(catalog.FilesFolder);
+            System.IO.File.Move(pdf, saved);
+            await catalog.SaveDocumentAsync(title.Trim(), category.Trim(), name,
+                effectiveDate?.Date ?? DateTime.UtcNow.Date, chunks);
+            TempData["Message"] = "Document saved. An existing title is replaced by its next version.";
         }
-
-        private List<SOPDocument> LoadDocuments()
+        catch (Exception)
         {
-            if (!System.IO.File.Exists(dataFile))
-                return new List<SOPDocument>();
-
-            string json = System.IO.File.ReadAllText(dataFile);
-
-            return JsonSerializer.Deserialize<List<SOPDocument>>(json)
-                   ?? new List<SOPDocument>();
+            if (System.IO.File.Exists(saved)) System.IO.File.Delete(saved);
+            TempData["Message"] = "The document could not be saved. Check that the PDF has selectable text and that PDF extraction and Ollama are available.";
         }
-
-        private void SaveDocuments(List<SOPDocument> documents)
+        finally
         {
-            string json = JsonSerializer.Serialize(
-                documents, new JsonSerializerOptions { WriteIndented = true });
-
-            System.IO.File.WriteAllText(dataFile, json);
+            if (System.IO.File.Exists(pdf)) System.IO.File.Delete(pdf);
+            if (System.IO.File.Exists(txt)) System.IO.File.Delete(txt);
         }
+        return RedirectToAction(nameof(Index));
+    }
 
-        private List<SOPChunk> LoadChunks()
-        {
-            if (!System.IO.File.Exists(chunksFile))
-                return new List<SOPChunk>();
-
-            string json = System.IO.File.ReadAllText(chunksFile);
-
-            return JsonSerializer.Deserialize<List<SOPChunk>>(json)
-                   ?? new List<SOPChunk>();
-        }
-
-        private void SaveChunks(List<SOPChunk> chunks)
-        {
-            string json = JsonSerializer.Serialize(
-                chunks, new JsonSerializerOptions { WriteIndented = true });
-
-            System.IO.File.WriteAllText(chunksFile, json);
-        }
+    [HttpPost]
+    public async Task<IActionResult> Delete(int id)
+    {
+        if (CloudDemoService.Enabled) return BadRequest("Changes are unavailable in the hosted demo.");
+        await catalog.DeleteAsync(id);
+        TempData["Message"] = "Document removed from the searchable library.";
+        return RedirectToAction(nameof(Index));
     }
 }

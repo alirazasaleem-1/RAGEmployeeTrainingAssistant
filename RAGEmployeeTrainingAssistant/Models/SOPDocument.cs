@@ -1,4 +1,4 @@
-﻿
+
 namespace RAGEmployeeTrainingAssistant.Models
 {
     public class SOPDocument
@@ -16,5 +16,7 @@ namespace RAGEmployeeTrainingAssistant.Models
         public string UploadedBy { get; set; } = "";
 
         public string FilePath { get; set; } = "";
+        public int Version { get; set; } = 1;
+        public DateTime EffectiveDate { get; set; }
     }
 }

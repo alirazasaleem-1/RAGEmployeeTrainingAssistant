@@ -1,4 +1,4 @@
-﻿
+
 using RAGEmployeeTrainingAssistant.Models;
 
 namespace RAGEmployeeTrainingAssistant.Services
@@ -23,6 +23,7 @@ namespace RAGEmployeeTrainingAssistant.Services
                         questionEmbedding,
                         c.Embedding)
                 })
+                .Where(x => x.Score >= 0.35)
                 .OrderByDescending(x => x.Score)
                 .Take(topK)
                 .Select(x => x.Chunk)
